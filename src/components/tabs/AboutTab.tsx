@@ -179,7 +179,7 @@ const AboutTab: React.FC<AboutTabProps> = ({ setActiveTab }) => {
         <div className="text-center mb-8">
           <Shield className="w-16 h-16 text-purple-400 mx-auto mb-4" />
           <h2 className="text-3xl font-bold text-white mb-4">
-            MetaDefender: Sua Proteção Digital
+            DataDefender: Sua Proteção Digital
           </h2>
           <p className="text-gray-300 text-lg">
             Sanitize seus arquivos de forma segura e privada
