@@ -4,6 +4,7 @@ import {
   PDFArray,
   PDFDict,
   PDFDocument,
+  PDFHexString,
   PDFName,
   PDFRawStream,
   PDFStream,
@@ -75,6 +76,18 @@ describe.each([
 
     expect(findSecretsInBytes(clean)).toEqual([]);
     expect(Buffer.from(clean).toString("latin1")).not.toContain("pdf-lib");
+  });
+
+  it("troca o identificador do arquivo por um novo", async () => {
+    const clean = await stripPdfMetadata(await buildPdfWithMetadata());
+    const pdfDoc = await PDFDocument.load(clean, { updateMetadata: false });
+
+    const id = pdfDoc.context.trailerInfo.ID;
+    expect(id).toBeInstanceOf(PDFArray);
+    const [first] = (id as PDFArray).asArray();
+    expect(first).toBeInstanceOf(PDFHexString);
+    expect((first as PDFHexString).asString()).toMatch(/^[0-9a-f]{32}$/);
+    expect((first as PDFHexString).asString()).not.toBe(SECRETS.fileId);
   });
 
   it("mantém as páginas e o conteúdo", async () => {

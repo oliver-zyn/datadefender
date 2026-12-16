@@ -23,6 +23,9 @@ export const SECRETS = {
   oldAuthor: "Autor-Antigo-F1D",
   documentXmp: "Autora-XMP-L7S",
   pageXmp: "Pagina-XMP-R3G",
+  pieceInfo: "Caminho-Privado-W8E",
+  lastModified: "D:20190304050607Z",
+  fileId: "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
 };
 
 export const PAGE_SIZE = { width: 300, height: 200 };
@@ -42,8 +45,8 @@ const xmpPacket = (creator: string): string =>
  * Gera um PDF de uma página com texto e com metadados em todos os lugares que
  * a limpeza precisa cobrir: Info com as chaves padrão (em string literal e
  * hexadecimal), chaves customizadas (uma com valor indireto), um Info antigo
- * sem referência (como sobra de atualização incremental) e XMP no catálogo e
- * na página.
+ * sem referência (como sobra de atualização incremental), XMP no catálogo e
+ * na página, PieceInfo e LastModified e um /ID fixo no trailer.
  */
 export const buildPdfWithMetadata = async (): Promise<Uint8Array> => {
   const pdfDoc = await PDFDocument.create({ updateMetadata: false });
@@ -66,6 +69,7 @@ export const buildPdfWithMetadata = async (): Promise<Uint8Array> => {
       ModDate: PDFString.of(SECRETS.modDate),
       Company: PDFString.of(SECRETS.company),
       Manager: managerRef,
+      Trapped: PDFName.of("False"),
     })
   );
   context.register(context.obj({ Author: PDFString.of(SECRETS.oldAuthor) }));
@@ -81,6 +85,20 @@ export const buildPdfWithMetadata = async (): Promise<Uint8Array> => {
     Subtype: "XML",
   });
   page.node.set(PDFName.of("Metadata"), context.register(pageXmp));
+
+  page.node.set(
+    PDFName.of("PieceInfo"),
+    context.obj({
+      AppPrivada: { Private: PDFString.of(SECRETS.pieceInfo) },
+    })
+  );
+  pdfDoc.catalog.set(
+    PDFName.of("LastModified"),
+    PDFString.of(SECRETS.lastModified)
+  );
+
+  const fileId = PDFHexString.of(SECRETS.fileId);
+  context.trailerInfo.ID = context.obj([fileId, fileId]);
 
   // Sem object streams, os valores ficam legíveis nos bytes do original.
   return pdfDoc.save({ useObjectStreams: false });
