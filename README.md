@@ -12,8 +12,8 @@ Demo: https://data-defender.netlify.app
 - Destaca os metadados sensíveis, como localização, autor, dispositivo e datas.
 - Limpa imagens: redesenha a imagem num canvas e salva uma cópia nova, sem os metadados.
 - Calcula o hash SHA-256 do arquivo antes e depois da limpeza.
-- Gera um certificado em JSON com os hashes e a lista do que foi removido, para baixar junto com o arquivo limpo.
-- Extensão do Chrome com o mesmo fluxo num popup da barra de ferramentas, com suporte a arrastar e soltar.
+- Gera um certificado em JSON com os hashes e os metadados sensíveis encontrados, para baixar junto com o arquivo limpo.
+- Extensão do Chrome com o mesmo fluxo num popup da barra de ferramentas.
 
 ## Stack
 
@@ -62,4 +62,4 @@ Tudo acontece no navegador: o arquivo é lido, analisado e limpo localmente. Nã
 
 Em desenvolvimento. O app está publicado na Netlify; a extensão ainda não está na Chrome Web Store e é carregada a partir do build local.
 
-Limitação conhecida: a limpeza de PDFs ainda não remove os metadados. O arquivo baixado é uma cópia do original.
+Limitação conhecida: a limpeza de PDFs ainda não remove os metadados. O arquivo baixado é uma cópia do original, embora a tela e o certificado digam que os metadados foram removidos.
