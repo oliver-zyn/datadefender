@@ -106,7 +106,11 @@ const App: React.FC = () => {
       }));
     } catch (err) {
       console.error("Erro ao sanitizar arquivo:", err);
-      setError("Erro ao sanitizar o arquivo. Tente novamente.");
+      setError(
+        isPdfFile(file)
+          ? "Não foi possível limpar o PDF. Arquivos criptografados ou corrompidos não são suportados."
+          : "Erro ao sanitizar o arquivo. Tente novamente."
+      );
       setProcessing((prev) => ({ ...prev, isSanitizing: false }));
     }
   }, [file, originalMetadata]);

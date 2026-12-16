@@ -8,7 +8,7 @@ import {
   Award,
 } from "lucide-react";
 import type { ProcessingState, SanitizedFileResult } from "../../types";
-import { downloadCertificate } from "../../lib/fileHelpers";
+import { downloadCertificate, isPdfFile } from "../../lib/fileHelpers";
 import LoadingSpinner from "../ui/LoadingSpinner";
 
 interface SanitizeTabProps {
@@ -99,6 +99,11 @@ const SanitizeTab: React.FC<SanitizeTabProps> = ({
                 <p className="text-gray-400">
                   Removidos:{" "}
                   {sanitizedResult.certificate.removedMetadata.join(", ")}
+                </p>
+              )}
+              {isPdfFile(sanitizedResult.file) && (
+                <p className="text-gray-500 pt-1">
+                  Comentários, anexos e fotos dentro do PDF não são alterados.
                 </p>
               )}
             </div>

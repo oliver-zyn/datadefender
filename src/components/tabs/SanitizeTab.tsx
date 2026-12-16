@@ -8,7 +8,7 @@ import {
   Award,
 } from "lucide-react";
 import type { ProcessingState, SanitizedFileResult } from "../../types";
-import { downloadCertificate } from "../../utils/fileHelpers";
+import { downloadCertificate, isPdfFile } from "../../utils/fileHelpers";
 import LoadingSpinner from "../ui/LoadingSpinner";
 
 interface SanitizeTabProps {
@@ -109,6 +109,13 @@ const SanitizeTab: React.FC<SanitizeTabProps> = ({
               <p className="text-gray-400 text-sm mt-3 text-left">
                 Removidos:{" "}
                 {sanitizedResult.certificate.removedMetadata.join(", ")}
+              </p>
+            )}
+            {isPdfFile(sanitizedResult.file) && (
+              <p className="text-gray-400 text-sm mt-3 text-left">
+                A limpeza de PDF remove o Info, o XMP e dados privados de
+                aplicativos. Comentários, anexos e fotos dentro do PDF não são
+                alterados.
               </p>
             )}
           </div>
