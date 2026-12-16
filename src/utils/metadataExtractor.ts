@@ -108,6 +108,21 @@ export const extractImageMetadata = async (
   }
 };
 
+// Chaves do Info que já aparecem com nome próprio (Título, Autor etc.).
+const STANDARD_PDF_INFO_KEYS = [
+  "Title",
+  "Author",
+  "Subject",
+  "Keywords",
+  "Creator",
+  "Producer",
+  "CreationDate",
+  "ModDate",
+];
+
+const shortenText = (text: string, maxLength: number): string =>
+  text.length > maxLength ? `${text.slice(0, maxLength)}…` : text;
+
 export const extractPdfMetadata = async (file: File): Promise<FileMetadata> => {
   const metadata: FileMetadata = {};
 
@@ -120,10 +135,21 @@ export const extractPdfMetadata = async (file: File): Promise<FileMetadata> => {
     ).toLocaleString("pt-BR");
 
     const arrayBuffer = await file.arrayBuffer();
-    const { PDFDocument } = await import("pdf-lib");
+    const {
+      PDFDict,
+      PDFDocument,
+      PDFHexString,
+      PDFName,
+      PDFStream,
+      PDFString,
+    } = await import("pdf-lib");
 
     try {
-      const pdfDoc = await PDFDocument.load(arrayBuffer);
+      // Sem updateMetadata: false, o pdf-lib troca o Producer e a ModDate (e
+      // preenche Creator e CreationDate) ao carregar, e eles apareceriam aqui.
+      const pdfDoc = await PDFDocument.load(arrayBuffer, {
+        updateMetadata: false,
+      });
       const pageCount = pdfDoc.getPageCount();
       metadata["Número de páginas"] = pageCount.toString();
 
@@ -147,6 +173,34 @@ export const extractPdfMetadata = async (file: File): Promise<FileMetadata> => {
       if (modificationDate)
         metadata["Data de modificação PDF"] =
           modificationDate.toLocaleString("pt-BR");
+
+      const { context } = pdfDoc;
+
+      const info = context.lookup(context.trailerInfo.Info);
+      if (info instanceof PDFDict) {
+        const extraProperties = info
+          .entries()
+          .filter(([key]) => !STANDARD_PDF_INFO_KEYS.includes(key.decodeText()))
+          .map(([key, value]) => {
+            const resolved = context.lookup(value);
+            const text =
+              resolved instanceof PDFString || resolved instanceof PDFHexString
+                ? resolved.decodeText()
+                : String(resolved);
+            return `${key.decodeText()}: ${shortenText(text, 80)}`;
+          });
+        if (extraProperties.length > 0)
+          metadata["Outras propriedades do PDF"] = extraProperties.join("; ");
+      }
+
+      const metadataKey = PDFName.of("Metadata");
+      const xmpCount = context.enumerateIndirectObjects().filter(([, obj]) => {
+        const dict = obj instanceof PDFStream ? obj.dict : obj;
+        return dict instanceof PDFDict && dict.has(metadataKey);
+      }).length;
+      if (xmpCount > 0)
+        metadata["Metadados XMP"] =
+          xmpCount === 1 ? "Presente" : `Presente em ${xmpCount} objetos`;
     } catch (pdfError) {
       console.error("Erro ao processar PDF:", pdfError);
       metadata["Erro"] =
