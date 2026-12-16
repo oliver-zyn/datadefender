@@ -1,74 +1,65 @@
 # DataDefender
-<img src="https://github.com/user-attachments/assets/ac11cc35-95dc-4fb3-bf1e-6c605523114a" width="600" />
 
-## 📖 Sobre
-O DataDefender é uma aplicação web que permite analisar e remover metadados de arquivos de imagem (JPEG/PNG) e documentos PDF diretamente no navegador. Todo o processamento é realizado localmente, garantindo que nenhum conteúdo seja enviado para servidores externos, protegendo completamente a privacidade do usuário.
+Ferramenta para ver e remover metadados de imagens (JPEG/PNG) e PDFs direto no navegador, sem enviar o arquivo para nenhum servidor. Funciona como app web e como extensão do Chrome.
 
-Aplicação em produção: https://data-defender.netlify.app
+Demo: https://data-defender.netlify.app
 
-## 💻 Tecnologias utilizadas
-- React.js 19
-- TypeScript
-- Vite
+![Demo](docs/demo.png)
+
+## Funcionalidades
+
+- Lê os metadados de imagens (EXIF: GPS, câmera, datas, software) e de PDFs (autor, criador, produtor, datas, título, assunto e palavras-chave).
+- Destaca os metadados sensíveis, como localização, autor, dispositivo e datas.
+- Limpa imagens: redesenha a imagem num canvas e salva uma cópia nova, sem os metadados.
+- Calcula o hash SHA-256 do arquivo antes e depois da limpeza.
+- Gera um certificado em JSON com os hashes e a lista do que foi removido, para baixar junto com o arquivo limpo.
+- Extensão do Chrome com o mesmo fluxo num popup da barra de ferramentas, com suporte a arrastar e soltar.
+
+## Stack
+
+- React 19, TypeScript e Vite 6
 - Tailwind CSS 4
-- ExifReader
-- pdf-lib
-- Lucide React
+- ExifReader (metadados de imagem) e pdf-lib (metadados de PDF)
+- Extensão: Chrome Manifest V3, com popup e service worker
 
-## ⚒️ Features
-- Análise completa de metadados em imagens (JPEG/PNG) e PDFs
-- Detecção automática de metadados sensíveis (GPS, dados pessoais, informações do dispositivo)
-- Sanitização segura removendo metadados sem afetar a qualidade visual
-- Processamento 100% local no navegador (sem uploads para servidores)
-- Geração de hash SHA-256 para verificação de integridade
-- Certificado digital de sanitização para comprovação do processo
-- Interface intuitiva com visualização clara dos metadados encontrados
-- Download do arquivo limpo e do certificado de sanitização
-- Suporte completo offline após o primeiro carregamento
+## Como rodar
 
-## ⚙️ Executando o projeto
-Primeiramente, deve-se instalar todas as dependências:
-```
+Pré-requisito: Node.js 22 ou mais recente.
+
+### App web (raiz do repo)
+
+```bash
 npm install
-```
-Rodando o projeto:
-```
-npm run dev
-```
-Realizando build:
-```
-npm run build
-```
-Visualizando o build:
-```
-npm run preview
-```
-Verificando o código:
-```
-npm run lint
+npm run dev      # servidor local em http://localhost:5173
+npm run build    # build de produção em dist/
+npm run lint     # lint do app e do código da extensão
 ```
 
-## 🔒 Privacidade e Segurança
-- **Processamento Local**: Todos os arquivos são processados diretamente no seu navegador
-- **Sem Upload**: Nenhum arquivo é enviado para servidores externos
-- **Código Aberto**: Transparência total no processamento dos dados
-- **Certificação**: Cada arquivo processado recebe um certificado de autenticidade
+### Extensão do Chrome (`extension/`)
 
-## 📝 Como Usar
-1. **Upload**: Selecione uma imagem (JPEG/PNG) ou PDF
-2. **Análise**: Visualize os metadados encontrados (sensíveis destacados em vermelho)
-3. **Sanitização**: Clique em "Sanitizar Arquivo" para remover metadados sensíveis
-4. **Download**: Baixe o arquivo limpo e o certificado de sanitização
+A extensão tem `package.json` e build próprios:
 
-## 🛡️ Metadados Detectados
-### Imagens (JPEG/PNG)
-- Coordenadas GPS (latitude, longitude, altitude)
-- Informações da câmera (fabricante, modelo, configurações)
-- Dados temporais (data/hora de criação)
-- Informações técnicas (EXIF completo)
+```bash
+cd extension
+npm install
+npm run typecheck
+npm run build    # gera a extensão em extension/dist/
+```
 
-### PDFs
-- Dados do autor e criador
-- Software utilizado na criação
-- Datas de criação e modificação
-- Metadados de título, assunto e palavras-chave
+Para carregar no Chrome:
+
+1. Abra `chrome://extensions` e ative o **Modo do desenvolvedor**.
+2. Clique em **Carregar sem compactação** e escolha a pasta `extension/dist/`.
+3. Clique no ícone do DataDefender na barra de extensões para abrir o popup.
+
+Depois de mudar o código, rode `npm run build` de novo e clique em recarregar no card da extensão em `chrome://extensions`.
+
+## Privacidade
+
+Tudo acontece no navegador: o arquivo é lido, analisado e limpo localmente. Não há back-end, nem o app nem a extensão fazem requisições de rede, e nenhum arquivo ou metadado sai do seu computador.
+
+## Status
+
+Em desenvolvimento. O app está publicado na Netlify; a extensão ainda não está na Chrome Web Store e é carregada a partir do build local.
+
+Limitação conhecida: a limpeza de PDFs ainda não remove os metadados. O arquivo baixado é uma cópia do original.
