@@ -51,7 +51,10 @@ export const sanitizeImageFile = async (
             file.name,
             originalHash,
             sanitizedHash,
-            removedMetadata
+            removedMetadata,
+            // O canvas gera um arquivo novo, só com os pixels; a imagem limpa
+            // não é relida.
+            []
           );
 
           resolve({

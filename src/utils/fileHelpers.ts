@@ -85,7 +85,7 @@ export const generateSanitizationCertificate = (
   originalHash: string,
   sanitizedHash: string,
   removedMetadata: string[],
-  remainingMetadata: string[] = []
+  remainingMetadata: string[]
 ): SanitizationCertificate => {
   const timestamp = new Date().toISOString();
   const certificateId = `CERT-${Date.now()}-${Math.random()
