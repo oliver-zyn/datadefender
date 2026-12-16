@@ -11,8 +11,8 @@ Demo: https://data-defender.netlify.app
 - Lê os metadados de imagens (EXIF: GPS, câmera, datas, software) e de PDFs (autor, criador, produtor, datas, título, assunto, palavras-chave, propriedades personalizadas e XMP).
 - Destaca os metadados sensíveis, como localização, autor, dispositivo e datas.
 - Limpa imagens: redesenha a imagem num canvas e salva uma cópia nova, sem os metadados.
-- Limpa PDFs: apaga o dicionário Info (título, autor, assunto, palavras-chave, criador, produtor, datas de criação e modificação e propriedades personalizadas) e os metadados XMP do documento e de páginas, imagens e fontes. Páginas e conteúdo não mudam.
-- Confere a limpeza de PDFs: relê o arquivo gerado e só marca como verificado se nenhum metadado sensível tiver sobrado. Se sobrar algo, a tela mostra o quê.
+- Limpa PDFs: apaga o dicionário Info (título, autor, assunto, palavras-chave, criador, produtor, datas de criação e modificação e propriedades personalizadas), os metadados XMP do documento e de páginas, imagens e fontes e os dados privados de aplicativos (`/PieceInfo`), e troca o identificador do arquivo (`/ID`) por um novo. Páginas e conteúdo não mudam.
+- Confere a limpeza de PDFs: relê o arquivo gerado e só marca como verificado se não tiver sobrado nada do Info nem do XMP. Se sobrar algo, a tela mostra o quê.
 - Calcula o hash SHA-256 do arquivo antes e depois da limpeza.
 - Gera um certificado em JSON com os hashes, os metadados removidos e os que sobraram, para baixar junto com o arquivo limpo.
 - Extensão do Chrome com o mesmo fluxo num popup da barra de ferramentas.
@@ -26,7 +26,7 @@ Demo: https://data-defender.netlify.app
 
 ## Como rodar
 
-Pré-requisito: Node.js 22.12 ou mais recente (o Vitest exige).
+Pré-requisito: Node.js 22 (a partir do 22.12), 24 ou 26 em diante, as versões aceitas pelo Vitest.
 
 ### App web (raiz do repo)
 
@@ -65,4 +65,8 @@ Tudo acontece no navegador: o arquivo é lido, analisado e limpo localmente. Nã
 
 Em desenvolvimento. O app está publicado na Netlify; a extensão ainda não está na Chrome Web Store e é carregada a partir do build local.
 
-A limpeza de PDFs não processa arquivos criptografados (o app mostra um erro) e não altera o EXIF de fotos embutidas dentro do PDF.
+Limites da limpeza de PDFs:
+
+- Arquivos criptografados não são processados (o app mostra um erro).
+- Comentários (com o nome de quem comentou), anexos e o EXIF de fotos dentro do PDF não são alterados.
+- O arquivo é regravado: assinaturas digitais deixam de valer, e PDFs no padrão PDF/A perdem a identificação de conformidade, que fica no XMP.
