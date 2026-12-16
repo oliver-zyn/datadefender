@@ -2,6 +2,8 @@
 
 /* A extensão tem build próprio; não gerar classes dela no CSS do app. */
 @source not "../extension";
+/* Os testes não têm JSX; palavras como "start" e "end" viravam classes. */
+@source not "../tests";
 
 @tailwind base;
 @tailwind components;
