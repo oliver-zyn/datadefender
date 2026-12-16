@@ -1,3 +1,4 @@
+import type { PDFObject } from "pdf-lib";
 import type { FileMetadata } from "../types/index";
 import ExifReader from "exifreader";
 
@@ -108,17 +109,23 @@ export const extractImageMetadata = async (
   }
 };
 
-// Chaves do Info que já aparecem com nome próprio (Título, Autor etc.).
-const STANDARD_PDF_INFO_KEYS = [
-  "Title",
-  "Author",
-  "Subject",
-  "Keywords",
-  "Creator",
-  "Producer",
-  "CreationDate",
-  "ModDate",
+// Campos do Info que aparecem com nome próprio, na ordem da tela.
+const PDF_INFO_FIELDS: [key: string, label: string][] = [
+  ["Title", "Título"],
+  ["Author", "Autor"],
+  ["Subject", "Assunto"],
+  ["Keywords", "Palavras-chave"],
+  ["Creator", "Criador"],
+  ["Producer", "Produtor"],
+  ["CreationDate", "Data de criação"],
+  ["ModDate", "Data de modificação PDF"],
 ];
+
+const PDF_INFO_DATE_KEYS = ["CreationDate", "ModDate"];
+
+// Chave padrão do Info que só diz se o arquivo passou por trapping; não
+// identifica ninguém, então não entra em "Outras propriedades do PDF".
+const IGNORED_PDF_INFO_KEYS = ["Trapped"];
 
 const shortenText = (text: string, maxLength: number): string =>
   text.length > maxLength ? `${text.slice(0, maxLength)}…` : text;
@@ -153,42 +160,47 @@ export const extractPdfMetadata = async (file: File): Promise<FileMetadata> => {
       const pageCount = pdfDoc.getPageCount();
       metadata["Número de páginas"] = pageCount.toString();
 
-      const title = pdfDoc.getTitle();
-      const author = pdfDoc.getAuthor();
-      const subject = pdfDoc.getSubject();
-      const keywords = pdfDoc.getKeywords();
-      const creator = pdfDoc.getCreator();
-      const producer = pdfDoc.getProducer();
-      const creationDate = pdfDoc.getCreationDate();
-      const modificationDate = pdfDoc.getModificationDate();
-
-      if (title) metadata["Título"] = title;
-      if (author) metadata["Autor"] = author;
-      if (subject) metadata["Assunto"] = subject;
-      if (keywords) metadata["Palavras-chave"] = keywords;
-      if (creator) metadata["Criador"] = creator;
-      if (producer) metadata["Produtor"] = producer;
-      if (creationDate)
-        metadata["Data de criação"] = creationDate.toLocaleString("pt-BR");
-      if (modificationDate)
-        metadata["Data de modificação PDF"] =
-          modificationDate.toLocaleString("pt-BR");
-
       const { context } = pdfDoc;
 
+      // Lê o Info direto do dicionário, e não pelos getters do pdf-lib (getTitle
+      // etc.): eles lançam erro com uma data fora do padrão ou um valor que não
+      // é texto, e um campo assim derrubaria a análise do arquivo inteiro.
       const info = context.lookup(context.trailerInfo.Info);
       if (info instanceof PDFDict) {
+        const readValue = (key: string, value: PDFObject): string => {
+          const resolved = context.lookup(value);
+          const isText =
+            resolved instanceof PDFString || resolved instanceof PDFHexString;
+          if (!isText) return resolved?.toString() ?? "";
+          if (PDF_INFO_DATE_KEYS.includes(key)) {
+            try {
+              return resolved.decodeDate().toLocaleString("pt-BR");
+            } catch {
+              // Data fora do padrão do PDF: mostra o texto como está.
+            }
+          }
+          return resolved.decodeText();
+        };
+
+        for (const [key, label] of PDF_INFO_FIELDS) {
+          const value = info.get(PDFName.of(key));
+          const text = value ? readValue(key, value) : "";
+          if (text) metadata[label] = text;
+        }
+
+        const standardKeys = PDF_INFO_FIELDS.map(([key]) => key);
         const extraProperties = info
           .entries()
-          .filter(([key]) => !STANDARD_PDF_INFO_KEYS.includes(key.decodeText()))
-          .map(([key, value]) => {
-            const resolved = context.lookup(value);
-            const text =
-              resolved instanceof PDFString || resolved instanceof PDFHexString
-                ? resolved.decodeText()
-                : String(resolved);
-            return `${key.decodeText()}: ${shortenText(text, 80)}`;
-          });
+          .map(([key, value]) => [key.decodeText(), value] as const)
+          .filter(
+            ([key]) =>
+              !standardKeys.includes(key) &&
+              !IGNORED_PDF_INFO_KEYS.includes(key)
+          )
+          .map(
+            ([key, value]) =>
+              `${key}: ${shortenText(readValue(key, value), 80)}`
+          );
         if (extraProperties.length > 0)
           metadata["Outras propriedades do PDF"] = extraProperties.join("; ");
       }
