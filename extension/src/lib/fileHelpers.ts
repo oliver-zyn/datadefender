@@ -33,6 +33,9 @@ export const getSensitiveMetadataKeys = (): string[] => {
     "Descrição da imagem",
 
     "Thumbnail",
+
+    "Metadados XMP",
+    "Outras propriedades do PDF",
   ];
 };
 
@@ -81,7 +84,8 @@ export const generateSanitizationCertificate = (
   originalFileName: string,
   originalHash: string,
   sanitizedHash: string,
-  removedMetadata: string[]
+  removedMetadata: string[],
+  remainingMetadata: string[]
 ): SanitizationCertificate => {
   const timestamp = new Date().toISOString();
   const certificateId = `CERT-${Date.now()}-${Math.random()
@@ -95,8 +99,9 @@ export const generateSanitizationCertificate = (
     originalHash,
     sanitizedHash,
     removedMetadata,
-    operation: "METADATA_SANITIZATION" as const,
-    status: "VERIFIED" as const,
+    remainingMetadata,
+    operation: "METADATA_SANITIZATION",
+    status: remainingMetadata.length === 0 ? "VERIFIED" : "INCOMPLETE",
   };
 };
 

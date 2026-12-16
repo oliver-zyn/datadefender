@@ -1,7 +1,14 @@
 import React from "react";
-import { Check, Download, FileCheck, Hash, Award } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  Download,
+  FileCheck,
+  Hash,
+  Award,
+} from "lucide-react";
 import type { ProcessingState, SanitizedFileResult } from "../../types";
-import { downloadCertificate } from "../../utils/fileHelpers";
+import { downloadCertificate, isPdfFile } from "../../utils/fileHelpers";
 import LoadingSpinner from "../ui/LoadingSpinner";
 
 interface SanitizeTabProps {
@@ -17,6 +24,8 @@ const SanitizeTab: React.FC<SanitizeTabProps> = ({
   onDownload,
   onReset,
 }) => {
+  const isVerified = sanitizedResult?.certificate.status === "VERIFIED";
+
   return (
     <div className="bg-slate-800 rounded-xl p-8 border border-slate-700">
       {processing.isSanitizing ? (
@@ -31,16 +40,47 @@ const SanitizeTab: React.FC<SanitizeTabProps> = ({
         </div>
       ) : sanitizedResult ? (
         <div className="text-center">
-          <div className="w-16 h-16 bg-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
-            <Check className="w-8 h-8 text-white" />
-          </div>
-          <h3 className="text-xl font-semibold text-white mb-2">
-            Arquivo Sanitizado com Sucesso!
-          </h3>
-          <p className="text-gray-400 mb-6">
-            {sanitizedResult.removedMetadataCount} metadados sensíveis foram
-            removidos
-          </p>
+          {isVerified ? (
+            <>
+              <div className="w-16 h-16 bg-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Check className="w-8 h-8 text-white" />
+              </div>
+              <h3 className="text-xl font-semibold text-white mb-2">
+                Arquivo Sanitizado com Sucesso!
+              </h3>
+              <p className="text-gray-400 mb-6">
+                {sanitizedResult.removedMetadataCount} metadados sensíveis foram
+                removidos
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="w-16 h-16 bg-yellow-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <AlertTriangle className="w-8 h-8 text-white" />
+              </div>
+              <h3 className="text-xl font-semibold text-white mb-2">
+                Limpeza Incompleta
+              </h3>
+              <p className="text-gray-400 mb-6">
+                A releitura do arquivo limpo ainda encontrou metadados
+                sensíveis. Confira a lista antes de compartilhar.
+              </p>
+            </>
+          )}
+
+          {!isVerified && (
+            <div className="bg-yellow-900/20 border border-yellow-500/30 rounded-lg p-4 mb-6 text-left">
+              <h4 className="text-yellow-400 font-medium mb-2 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4" />
+                Metadados que continuam no arquivo:
+              </h4>
+              <ul className="list-disc list-inside text-sm text-gray-300">
+                {sanitizedResult.certificate.remainingMetadata.map((key) => (
+                  <li key={key}>{key}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="bg-slate-700 rounded-lg p-4 mb-6">
             <h4 className="text-white font-medium mb-3">
@@ -60,9 +100,24 @@ const SanitizeTab: React.FC<SanitizeTabProps> = ({
                 <p className="text-gray-300">
                   Metadados removidos: {sanitizedResult.removedMetadataCount}
                 </p>
-                <p className="text-gray-400">Status: ✅ Verificado</p>
+                <p className="text-gray-400">
+                  Status: {isVerified ? "✅ Verificado" : "⚠️ Não verificado"}
+                </p>
               </div>
             </div>
+            {sanitizedResult.certificate.removedMetadata.length > 0 && (
+              <p className="text-gray-400 text-sm mt-3 text-left">
+                Removidos:{" "}
+                {sanitizedResult.certificate.removedMetadata.join(", ")}
+              </p>
+            )}
+            {isPdfFile(sanitizedResult.file) && (
+              <p className="text-gray-400 text-sm mt-3 text-left">
+                A limpeza de PDF remove o Info, o XMP e dados privados de
+                aplicativos. Comentários, anexos e fotos dentro do PDF não são
+                alterados.
+              </p>
+            )}
           </div>
 
           <div className="bg-slate-700 rounded-lg p-4 mb-6">
@@ -107,8 +162,11 @@ const SanitizeTab: React.FC<SanitizeTabProps> = ({
                 <p className="text-gray-300">
                   Operação: {sanitizedResult.certificate.operation}
                 </p>
-                <p className="text-green-400">
-                  Status: {sanitizedResult.certificate.status} ✓
+                <p
+                  className={isVerified ? "text-green-400" : "text-yellow-400"}
+                >
+                  Status: {sanitizedResult.certificate.status}{" "}
+                  {isVerified ? "✓" : "⚠"}
                 </p>
               </div>
             </div>
@@ -120,7 +178,7 @@ const SanitizeTab: React.FC<SanitizeTabProps> = ({
               className="bg-purple-600 hover:bg-purple-700 text-white py-3 px-6 rounded-lg transition-colors flex items-center justify-center gap-2"
             >
               <Download className="w-5 h-5" />
-              Baixar Arquivo Limpo
+              {isVerified ? "Baixar Arquivo Limpo" : "Baixar Arquivo"}
             </button>
 
             <button

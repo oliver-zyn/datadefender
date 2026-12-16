@@ -34,6 +34,11 @@ export interface SanitizationCertificate {
   originalHash: string;
   sanitizedHash: string;
   removedMetadata: string[];
+  remainingMetadata: string[];
   operation: "METADATA_SANITIZATION";
-  status: "VERIFIED";
+  status: SanitizationStatus;
 }
+
+// VERIFIED: não sobrou metadado sensível (nos PDFs, conferido relendo o
+// arquivo limpo). INCOMPLETE: sobrou algo, listado em remainingMetadata.
+export type SanitizationStatus = "VERIFIED" | "INCOMPLETE";
